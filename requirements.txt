@@ -1,4 +1,4 @@
-click==8.4.2
+click==8.5.1
 markdown-it-py==4.2.0
 mdurl==0.1.2
 Pygments==2.19.2
