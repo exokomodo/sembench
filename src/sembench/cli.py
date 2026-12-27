@@ -13,7 +13,10 @@ app = typer.Typer(name="sembench", no_args_is_help=True, rich_markup_mode="rich"
 
 Issues = Annotated[list[str], typer.Argument(metavar="ISSUE...", help="Names from `sembench list`, or `all`.")]
 Runs = Annotated[Path, typer.Option("--dir", help="Where checkouts and results are kept.")]
-Tasks = Annotated[Path, typer.Option("--tasks", help="A file of your own issues, laid out like tasks.json.")]
+Tasks = Annotated[
+    Path,
+    typer.Option("--tasks", exists=True, dir_okay=False, help="A file of your own issues, laid out like tasks.json."),
+]
 
 
 def plain(name: str) -> bool:
@@ -114,7 +117,10 @@ def run(
 
 @app.command()
 def score(
-    files: Annotated[Optional[list[Path]], typer.Argument(help="Results somebody else saved with --json.")] = None,
+    files: Annotated[
+        Optional[list[Path]],
+        typer.Argument(exists=True, dir_okay=False, help="Results somebody else saved with --json."),
+    ] = None,
     out: Annotated[Optional[Path], typer.Option("--json", help="Also save your own results here.")] = None,
     runs: Runs = sembench.replay.RUNS,
     tasks: Tasks = sembench.replay.TASKS,

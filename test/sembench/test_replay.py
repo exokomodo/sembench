@@ -166,6 +166,8 @@ def test_mistakes_say_what_to_do(world):
     assert "plain name" in world.run(name="../elsewhere").stderr
     assert "sembench run" in world.sembench("score").stdout
     assert "sembench run" in world.sembench("pack", "--name", "mine").stderr
+    assert "does not exist" in world.sembench("score", "nope.json").stderr
+    assert "does not exist" in world.cli("list", "--tasks", "nope.json").stderr
 
 
 def test_a_swapped_issue_file_cannot_run_commands_or_leave_the_folder(world, public):
