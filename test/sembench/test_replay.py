@@ -18,7 +18,7 @@ git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True)
 home = pathlib.Path(os.environ["HOME"])
 (home / "seen.json").write_text(json.dumps({
     "stdin": sys.stdin.read(), "file": open(os.environ["PROMPT"]).read(), "env": dict(os.environ),
-    "app": open("app.py").read(), "remotes": git("remote").stdout,
+    "app": open("app.py").read(), "remotes": git("remote").stdout, "author": git("config", "user.email").stdout,
     "has_fix": git("cat-file", "-e", sys.argv[1]).returncode == 0}))
 if "idle" not in sys.argv:
     open("app.py", "w").write("x = 2\\ny = 3\\n")
@@ -41,6 +41,7 @@ def public(tmp_path_factory):
     config.write_text("[user]\n name = Me\n email = me@example.com\n[uploadpack]\n allowAnySHA1InWant = true\n")
     env = os.environ | {"GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1"}
     env |= {"GITHUB_TOKEN": "a-real-login", "COLUMNS": "200"}
+    env.pop("GITHUB_ACTIONS", None)  # it makes Typer print in color
 
     def git(*args):
         done = subprocess.run(["git", "-C", str(origin), *args], env=env, check=True, capture_output=True, text=True)
@@ -89,6 +90,7 @@ def test_agent_starts_before_the_fix_and_cannot_reach_it(world):
     assert done.returncode == 0, done.stderr
     seen = world.seen()
     assert (seen["app"], seen["has_fix"], seen["remotes"]) == ("x = 1\n", False, "")
+    assert seen["author"].strip() == "sembench@localhost"  # a machine without a git identity can still commit
 
 
 def test_agent_gets_the_issue_but_none_of_your_logins(world):

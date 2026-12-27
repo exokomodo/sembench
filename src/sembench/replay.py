@@ -116,7 +116,12 @@ def prep(name: str, task: dict, home: Path) -> Path:
         git(partial, "init", "-q", "--template=", "-b", "work")  # no template: your own git hooks stay out of it
         git(partial, "fetch", "-q", "--no-tags", "--depth", "40", "--", task["repo"], task["start"])
         git(partial, "reset", "-q", "--hard", "FETCH_HEAD")
-        git(partial, "config", "commit.gpgsign", "false")
+        for key, value in {
+            "user.name": "sembench",
+            "user.email": "sembench@localhost",
+            "commit.gpgsign": "false",
+        }.items():
+            git(partial, "config", key, value)  # so a commit works on any machine, and inside a sandbox
         (partial / ".git" / "FETCH_HEAD").unlink()  # it names the repo's address
         if (partial / "package-lock.json").exists():
             install = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
