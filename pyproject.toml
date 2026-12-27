@@ -39,7 +39,7 @@ build = [
 	"twine==6.2.0",
 ]
 format = [
-  "black==26.5.1",
+  "black==26.12.0",
 	"isort==8.0.0",
 ]
 lint = [
