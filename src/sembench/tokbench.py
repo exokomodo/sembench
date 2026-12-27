@@ -39,15 +39,23 @@ ANTIGRAVITY = [
 ]
 GROK = HOME + "/.grok/sessions"
 
-# $ per million tokens: input, cache read, 5-minute cache write, 1-hour cache write, output.
-# From LiteLLM's price table, 2026-12-26. First match wins.
+# $ per million tokens: input, cache read, 5-minute cache write, 1-hour cache write, output. First match wins.
+# From https://platform.claude.com/docs/en/about-claude/pricing and https://aistudio.google.com/docs/pricing,
+# checked 2026-12-27.
+# ponytail: Google also charges for Gemini 4 cache writes from 2027-01-12, which nothing here counts
 PRICES = [
-    (re.compile(k), v)
+    (re.compile(r"(?:%s)(?!-\d\b)" % k), v)  # a version that isn't listed gets no price, not its neighbor's
     for k, v in (
-        ("claude-fable-5", (8, 0.2, 10, 16, 40)),
-        ("claude-opus-5", (4, 0.2, 5, 8, 20)),
-        ("claude-sonnet-5", (2, 0.1, 2.5, 4, 10)),
-        ("claude-haiku-5", (0.1, 0.01, 0.125, 0.2, 0.5)),
+        ("claude-(fable|mythos)-5-2", (8, 0.2, 10, 16, 40)),
+        ("claude-(fable|mythos)-5-1", (10, 0.25, 12.5, 20, 50)),
+        ("claude-(fable|mythos)-5", (10, 1, 12.5, 20, 50)),
+        ("claude-opus-5-[56]", (4, 0.2, 5, 8, 20)),
+        ("claude-opus-(5|4-[5-8])", (5, 0.5, 6.25, 10, 25)),
+        ("claude-sonnet-5-[56]", (2, 0.1, 2.5, 4, 10)),
+        ("claude-sonnet-5", (2, 0.2, 2.5, 4, 10)),
+        ("claude-sonnet-4-[56]", (3, 0.3, 3.75, 6, 15)),
+        ("claude-haiku-5-5", (0.1, 0.01, 0.125, 0.2, 0.5)),
+        ("claude-haiku-4-5", (1, 0.1, 1.25, 2, 5)),
         # ponytail: the Antigravity flash worker has no public price, so it is priced as Hydrogen
         ("hydrogen|helium|gemini-flash", (1.5, 0.075, 0, 0, 7.5)),
         ("carbon", (4, 0.2, 0, 0, 20)),
@@ -109,7 +117,9 @@ def price(model):
 
 def cost(model, *tokens):
     p = price(model)
-    return sum(a * b for a, b in zip(p, tokens)) / 1e6 if p else 0.0
+    usd = sum(a * b for a, b in zip(p, tokens)) / 1e6 if p else 0.0
+    # Haiku 5.5 is the one model priced by prompt length. Cached tokens count toward it.
+    return usd * 5 if "haiku-5-5" in (model or "") and sum(tokens[:4]) > 100_000 else usd
 
 
 def seconds(iso):
@@ -153,7 +163,7 @@ def claude_file(path):
                     start,
                     path,
                     *t,
-                    cost(m.get("model"), *t),
+                    cost(m.get("model"), *t) * (2 if u.get("speed") == "fast" else 1),
                 )
     return list(calls.values())
 

@@ -61,12 +61,12 @@ def present(paths: str) -> list[str]:
 
 
 def claude(model: str, effort: str) -> str:
-    """The command for Claude Code in its own sandbox: it can write only to the checkout, the package caches and
-    the temporary folder, and reach only the package registries."""
+    """The command for Claude Code. The sandbox lets its shell write only to the checkout, the package caches and the
+    temporary folder, and reach only the package registries. `acceptEdits` holds its edit tools to the checkout too."""
     flutter = shutil.which("flutter")
     caches = present(CACHES) + ([str(Path(flutter).resolve().parent / "cache")] if flutter else [])
     settings = {
-        "permissions": {"deny": ["WebFetch", "WebSearch"]},
+        "permissions": {"allow": ["Bash"], "deny": ["WebFetch", "WebSearch"]},
         "sandbox": {
             "enabled": True,
             "failIfUnavailable": True,

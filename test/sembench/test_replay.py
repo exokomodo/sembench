@@ -189,6 +189,7 @@ def test_score_explains_a_file_it_cannot_use(world):
 def test_claude_can_only_reach_the_package_registries():
     command = sembench.replay.claude("claude-opus-5-6", "medium")
     assert "bypass" not in command and '"allowUnsandboxedCommands": false' in command
+    assert '"allow": ["Bash"]' in command  # or Claude Code turns down sandboxed commands it can't read ahead
     assert "gitlab.com" not in command and "github.com" not in command
 
 

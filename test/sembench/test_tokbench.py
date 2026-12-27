@@ -168,6 +168,40 @@ def test_cost_uses_list_prices_and_groks_own_figure(bench):
     assert bench.app["usd"] == pytest.approx(claude + gemini + 0.5)
 
 
+@pytest.mark.parametrize(
+    "model, read, usd",
+    [
+        ("claude-opus-5-6", 900_000, 0.18),
+        ("claude-opus-5-5-low", 900_000, 0.18),  # the way Antigravity names it
+        ("claude-opus-5", 900_000, 0.45),
+        ("claude-opus-4-5-20251101", 900_000, 0.45),
+        ("claude-sonnet-5-6", 900_000, 0.09),
+        ("claude-sonnet-5", 900_000, 0.18),
+        ("claude-fable-5-1", 900_000, 0.225),
+        ("claude-fable-5", 900_000, 0.9),
+        ("claude-haiku-4-5-20251001", 100_001, 0.0100001),
+        ("claude-haiku-5-5", 100_000, 0.001),
+        ("claude-haiku-5-5", 100_001, 0.00500005),  # the one model that costs more for a long prompt
+    ],
+)
+def test_each_model_has_its_own_price(model, read, usd):
+    assert tokbench.cost(model, 0, read, 0, 0, 0) == pytest.approx(usd)
+
+
+def test_fast_mode_costs_double(tmp_path):
+    line, logs = json.loads(claude_line(tmp_path, "m1")), []
+    for speed in ("standard", "fast"):
+        line["message"]["usage"]["speed"] = speed
+        logs.append(tmp_path / f"{speed}.jsonl")
+        logs[-1].write_text(json.dumps(line))
+    standard, fast = (tokbench.claude_file(str(log))[0].usd for log in logs)
+    assert fast == pytest.approx(2 * standard)
+
+
+def test_a_model_newer_than_the_table_has_no_price():
+    assert tokbench.price("claude-opus-5-9") is None
+
+
 def test_landed_work_is_mine_and_is_code(bench):
     assert bench.app["changes"] == 5  # four squash commits and one branch merged by someone else
     assert bench.app["code_lines"] == 1 + 30 + 9 + 20
